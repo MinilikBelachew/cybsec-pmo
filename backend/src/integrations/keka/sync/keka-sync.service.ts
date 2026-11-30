@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bull';
 import { JobOptions, Queue } from 'bull';
 import {
@@ -203,8 +207,28 @@ export class KekaSyncService {
   private async enqueue(
     name: string,
   ): Promise<{ jobId: string | number }> {
-    const job = await this.syncQueue.add(name, {}, KEKA_SYNC_JOB_OPTIONS);
-    return { jobId: job.id ?? 'unknown' };
+    let timeoutHandle: NodeJS.Timeout | undefined;
+    try {
+      const job = await Promise.race([
+        this.syncQueue.add(name, {}, KEKA_SYNC_JOB_OPTIONS),
+        new Promise<never>((_, reject) => {
+          timeoutHandle = setTimeout(
+            () =>
+              reject(
+                new ServiceUnavailableException(
+                  'Background queue (Redis) did not respond in time. Check Redis connectivity/TLS.',
+                ),
+              ),
+            10_000,
+          );
+        }),
+      ]);
+      return { jobId: job.id ?? 'unknown' };
+    } finally {
+      if (timeoutHandle) {
+        clearTimeout(timeoutHandle);
+      }
+    }
   }
 
   async enqueueEmployeesSync(): Promise<{ jobId: string | number }> {

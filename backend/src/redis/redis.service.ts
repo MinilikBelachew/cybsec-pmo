@@ -25,28 +25,32 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const host = this.configService.get('redis.host', { infer: true });
     const port = this.configService.get('redis.port', { infer: true });
     const password = this.configService.get('redis.password', { infer: true });
+    const tls = this.configService.get('redis.tls', { infer: true });
 
     try {
-      this.client = new Redis({
+      const client = new Redis({
         host,
         port,
         password: password || undefined,
+        ...(tls && host ? { tls: { servername: host } } : {}),
         maxRetriesPerRequest: 1,
         lazyConnect: true,
         enableOfflineQueue: false,
       });
+      this.client = client;
 
-      this.client.on('error', (err) => {
+      client.on('error', (err) => {
         this.logger.warn(`Redis error: ${err.message}`);
       });
 
-      void this.client.connect().catch((err) => {
+      void client.connect().catch((err) => {
         this.logger.warn(
           `Redis unavailable (${err.message}); using in-memory fallback for auth security.`,
         );
+        client.disconnect(false);
         this.client = null;
       });
-    } catch (err) {
+    } catch {
       this.logger.warn(
         `Redis init failed; using in-memory fallback for auth security.`,
       );

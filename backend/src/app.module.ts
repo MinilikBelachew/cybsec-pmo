@@ -94,13 +94,26 @@ import { SetupModule } from './setup/setup.module';
     }),
     BullModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: (configService: ConfigService<AllConfigType>) => ({
-        redis: {
-          host: configService.getOrThrow('redis.host', { infer: true }),
-          port: configService.getOrThrow('redis.port', { infer: true }),
-          password: configService.get('redis.password', { infer: true }),
-        },
-      }),
+      useFactory: (configService: ConfigService<AllConfigType>) => {
+        const host = configService.getOrThrow('redis.host', { infer: true });
+        const port = configService.getOrThrow('redis.port', { infer: true });
+        const password = configService.get('redis.password', { infer: true });
+        const tls = configService.get('redis.tls', { infer: true });
+
+        return {
+          // Hash-tag prefix ensures Bull's multi-key Lua scripts map to a single
+          // slot on AWS ElastiCache Serverless / Valkey Cluster mode.
+          prefix: '{bull}',
+          redis: {
+            host,
+            port,
+            ...(password ? { password } : {}),
+            ...(tls ? { tls: { servername: host } } : {}),
+            maxRetriesPerRequest: null,
+            enableReadyCheck: false,
+          },
+        };
+      },
       inject: [ConfigService],
     }),
     RedisModule,
