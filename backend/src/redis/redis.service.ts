@@ -114,7 +114,12 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async del(...keys: string[]): Promise<void> {
     if (!keys.length) return;
     if (this.client?.status === 'ready') {
-      await this.client.del(...keys);
+      if (keys.length === 1) {
+        await this.client.del(keys[0]);
+      } else {
+        // Delete individually so Redis Cluster / AWS Serverless Valkey never throws CROSSSLOT.
+        await Promise.all(keys.map((key) => this.client!.del(key)));
+      }
       return;
     }
     for (const key of keys) {
