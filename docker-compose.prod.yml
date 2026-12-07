@@ -13,6 +13,8 @@ services:
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-secret123}
       POSTGRES_DB: ${DATABASE_NAME:-cybersec}
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   redis:
     image: redis:7-alpine
     container_name: cybersec-redis
@@ -23,6 +25,8 @@ services:
     volumes:
       - redis_data:/data
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   mpxj-service:
     image: aynuayex/cybersec-pmo:mpxj-service
     container_name: cybersec-mpxj-service
@@ -30,6 +34,8 @@ services:
     expose:
       - "8080"
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   backend:
     # --------------------------------------------------------------------------
     # OPTION 1: Build Locally on Server
@@ -69,6 +75,8 @@ services:
       MPP_IMPORT_STORAGE_DIR: /tmp/mpp-imports
       MPP_IMPORT_MAX_FILE_SIZE_BYTES: 52428800
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   frontend:
     # --------------------------------------------------------------------------
     # OPTION 1: Build Locally on Server
@@ -95,6 +103,8 @@ services:
     depends_on:
       - backend
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
 volumes:
   postgres_data:
   redis_data:

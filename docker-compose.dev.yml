@@ -11,17 +11,23 @@ services:
       POSTGRES_PASSWORD: m123
       POSTGRES_DB: cybsec_pmo
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   redis:
     image: redis:7-alpine
     ports:
       - "6378:6379"
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   maildev:
     image: maildev/maildev:2.1.0
     ports:
       - "1080:1080"
       - "1025:1025"
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   mpxj-service:
     build:
       context: ./mpxj-service
@@ -30,6 +36,8 @@ services:
       - "8080"
     restart: unless-stopped
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   backend:
     build:
       context: ./backend
@@ -62,6 +70,8 @@ services:
       - redis
       - mpxj-service
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
   frontend:
     image: node:22.18.0-slim
     working_dir: /app
@@ -77,6 +87,8 @@ services:
     depends_on:
       - backend
 
+    labels:
+      - io.portainer.accesscontrol.teams=cybsec
 volumes:
   postgres_dev_data:
   mpp_import_data:
