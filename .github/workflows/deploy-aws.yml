@@ -257,6 +257,7 @@ jobs:
                       raise RuntimeError(res.stderr.strip())
 
                   data = json.loads(res.stdout)["taskDefinition"]
+                  latest_arn = data["taskDefinitionArn"]
                   container_def = data["containerDefinitions"][0]
                   current_env_list = container_def.get("environment", [])
                   current_env_map = {item["name"]: item["value"] for item in current_env_list}
@@ -284,8 +285,8 @@ jobs:
                       subprocess.run(update_cmd, check=True)
                       print(f"{label} Service updated with new configuration!")
                   else:
-                      print(f"Triggering standard rolling deployment for {label}...")
-                      update_cmd = ["aws", "ecs", "update-service", "--cluster", cluster, "--service", service_name, "--force-new-deployment", "--region", region]
+                      print(f"Triggering standard rolling deployment for {label} ({latest_arn})...")
+                      update_cmd = ["aws", "ecs", "update-service", "--cluster", cluster, "--service", service_name, "--task-definition", latest_arn, "--force-new-deployment", "--region", region]
                       subprocess.run(update_cmd, check=True)
                       print(f"{label} Service rollout initiated!")
               except Exception as e:
